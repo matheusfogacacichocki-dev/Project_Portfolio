@@ -1,0 +1,79 @@
+<!-- I'll try to do my front end on HTML and learn it
+Apparently HTML is for the front end structure 
+and CSS is for the front end design and js for it's logic
+-->
+
+<!--Every HTML requires a standard skeleton to tell
+ how the browser should display it-->
+
+<!DOCTYPE html> <!-- Declares that this is a modern web page-->
+
+<html lang = "en"> <!-- The root element of an HTML page and language-->
+
+<head>
+ <!-- hidden metadata section. For title of the tab
+   and loading external styling files-->
+  <meta charset="UTF-8">
+  <title>Binomial Option Pricing</title>
+  <!-- Load Plotly -->
+  <script src="https://cdn.plot.ly/plotly-2.32.0.min.js"></script>
+  <!-- Link to your external CSS file -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+ <!-- visible content section. The body of the page
+  : inputs, buttons, graphs -->
+  <h2> Binomial Option Pricing Model </h2>
+  <!--Heading '<h1>: this is called a tag' large title and close use forward salsh </h1>-->
+  <!-- '<p> </p>' for paragraph -->
+  <!-- <div> for invisible box to group items (all imput fields to the left)-->
+  <!--Tags can have attributes
+  id's act like variable names-->
+
+<!-- Market Data -->
+  <div id="market-data-group">
+    <h3>Market Data</h3>
+    <label for="stock-price">Stock Price: <input value = "100" type="number" id="stock-price"></label><br>
+    <label for="risk-free-rate">Risk-Free Rate: <input value = "0.05" type="number" id="risk-free-rate"></label><br>
+  </div>
+
+<!-- Option Parameters -->
+  <div id="option-parameters-group">
+    <h3>Option Parameters</h3>
+    <label for="strike-price">Strike Price: <input value = "100" type="number" id="strike-price"></label><br>
+    <label for="maturity">Maturity (T): <input value = "2" type="number" id="maturity"></label><br>
+  </div>
+
+
+<!-- Model Parameters -->
+  <div id="model-parameters-group">
+    <h3>Model Parameters</h3>
+    <label for="up-probability">Up probability: <input value = "0.7564" type="number" id="up-probability"></label><br>
+    <label for="up-factor">Up factor: <input value = "1.1" type="number" id="up-factor"></label><br>
+    <label for="down-factor">Down factor: <input value = "0.9" type="number" id="down-factor"></label><br>
+    <label for="Total-time-steps">Total time steps: <input value = "2" type="number" id="Total-time-steps"></label><br>
+
+    <label for="option-type">Choose an option type:</label>
+    <select id="option-type"> 
+      <option value="Call">Call</option>
+      <option value="Put">Put</option>
+    </select><br><br>
+
+    <label for="option-kind">Choose an option kind:</label>
+    <select id="option-kind"> 
+      <option value="European">European</option>
+      <option value="American">American</option>
+    </select>
+  </div>
+  
+  <br>
+
+  <button id="calculate-btn">Generate Tree</button>  
+  <div id="graph-container" style="margin-top: 30px; border: 1px solid black; min-height: 400px;">
+        <!-- The graph will appear here -->
+  </div>
+
+  <script src="front_binomial_tree.js"></script>
+
+</body>
+</html>

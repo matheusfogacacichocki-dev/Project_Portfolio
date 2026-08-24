@@ -1,0 +1,169 @@
+import numpy as np
+import matplotlib.pyplot as plt
+plt.style.use('dark_background')
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
+
+app = FastAPI()
+
+# Enable CORS so the browser allows the frontend to talk to this backend
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"], 
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+class Option():
+  def stock_price_tree(self):
+    stock_price_tree = []
+    stock_price_tree.append([self.price_stock_t0])
+
+    for t in range(self.Total_time_steps):
+        stock_price_now = [stock_price_tree[t][0]*self.u]
+        for i in stock_price_tree[t]:
+            stock_price_now.append(i*self.d)
+        stock_price_tree.append(stock_price_now)
+    return stock_price_tree
+
+  def make_price_tree(self):
+    stock_tree = self.stock_price_tree()
+    if self.type == 'Call':
+      price_at_maturity = np.maximum(np.asarray(stock_tree[-1])-self.strike_k ,0)
+    elif self.type == 'Put':
+      price_at_maturity = np.maximum(np.asarray(stock_tree[-1])*(-1)+self.strike_k ,0)
+
+    price_tree = [price_at_maturity]
+
+    for t in range(self.Total_time_steps-1,-1,-1):
+      price_now = []
+      for i in range(len(stock_tree[t])):
+        price_now.append(np.exp(-self.interest_rate*self.time_step)*(self.p*price_tree[0][i] + self.q*price_tree[0][i+1]))
+      price_tree.insert(0,price_now)
+      
+    return price_tree
+
+  def plot(self):
+      price_tree = self.make_price_tree()
+      fig, ax = plt.subplots(figsize=(12, 8))
+      # Plot all nodes
+      y_axis = []
+      x_axis = []
+
+      for t, prices_at_t in enumerate(price_tree):
+        for price in prices_at_t:
+            x_axis.append(t)
+            y_axis.append(price)
+
+      ax.scatter(x_axis, y_axis, color='red', zorder=5, label=f'{self.type} Price')
+      ax.legend()
+      ax.set_title(f'Binomial {self.kind} {self.type} Price Tree')
+      ax.set_xlabel('Time Steps')
+      ax.set_ylabel('Stock Price')
+      ax.set_xticks(range(self.Total_time_steps + 1)) # Ensure all time steps are shown on x-axis
+      ax.grid(True, linestyle='--', alpha=0.7)
+      plt.show()
+
+  def __str__(self):
+    """
+    To print out a simple to understand object description
+    """
+    return f'This is an {self.kind} {self.type} option. With strike price of {self.strike_k} and maturity at t = {self.maturity}'
+
+  def __repr__(self) -> str:
+    return f'Option(type = {self.type},kind = {self.kind},price_stock_t0 = {self.price_stock_t0},p = {self.p},d = {self.d},u = {self.u},strike_k = {self.strike_k},maturity = {self.maturity},time_step = {self.time_step},interest_rate = {self.interest_rate})'
+
+  def __init__(self,type,kind,price_stock_t0,p,d,u,strike_k,maturity,Total_time_steps,interest_rate):
+    self.type: str = type
+    self.kind: str = kind
+    self.price_stock_t0: float = price_stock_t0
+    self.p: float = p
+    self.q: float = 1-p
+    self.d: float = d
+    self.u: float = u
+    self.strike_k: float = strike_k
+    self.maturity: int = maturity
+    self.interest_rate: float = interest_rate
+    self.Total_time_steps: int = Total_time_steps
+    self.time_step: float = maturity/Total_time_steps
+
+
+
+# Define the exact structure of the incoming JSON data
+class OptionParameters(BaseModel):
+    stock_price_t0: float
+    risk_free_rate: float
+    strike: float
+    maturity: float
+    up_prob: float
+    up_factor: float
+    down_factor: float
+    Total_time_steps: int
+    option_type: str
+    option_kind: str
+
+# Define the endpoint that catches the POST request
+@app.post("/api/calculate-tree")
+def calculate_tree(params: OptionParameters):
+    
+    option = Option(type=params.option_type,
+                    kind=params.option_kind,price_stock_t0=params.stock_price_t0,p=params.up_prob,
+                    d=params.down_factor,u=params.up_factor,strike_k=params.strike,maturity=params.maturity,
+                    Total_time_steps=params.Total_time_steps,interest_rate=params.risk_free_rate)
+
+    # Convert the resulting tree into standard lists so FastAPI can send it
+    raw_tree_data = option.make_price_tree()
+    json_safe_tree_data = [list(level) for level in raw_tree_data]
+    
+    return {
+        "status": "success",
+        "tree_data": json_safe_tree_data
+    }
+
+
+
+
+
+
+
+    
+
+# if '__main__' == __name__:
+#     # Define global variables
+
+#     # Option 'kind' & type
+#     Option_kind = 'European'  # 'American'
+#     Option_type = 'Call'      # 'Put'
+
+
+#     # Stock price at t0 ( S(0) )
+#     price_stock_t0 = 100
+
+#     # Probability of u and d
+#     p = 0.7564 #0.5 # Probability of going up
+#     q = 1-p # Probability of going down
+
+
+#     # Down and Up factors
+#     d = 0.9
+#     u = 2-d #31.1
+
+#     # Option strike price
+#     option_k = 100
+
+#     # Maturity and time-step size
+#     T = 2
+#     time_steps = 2
+#     dt = T/time_steps
+
+#     # Interest rate
+#     r = 0.05
+#     exp_rate = np.exp(r*dt)
+
+#     # Pre-calculated total steps and total nodes
+#     Total_time_steps = int(T/dt)
+#     Total_nodes = int((Total_time_steps**2 + Total_time_steps)/2)
+#     option = Option(type=Option_type,kind=Option_kind,price_stock_t0=price_stock_t0,p=p,d=d,u=u,strike_k=option_k,maturity=T,time_step=time_steps,interest_rate=r)
+#     option.plot()
