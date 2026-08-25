@@ -45,54 +45,53 @@ calculateButton.addEventListener('click', async function() {
             },
             body: JSON.stringify(requestData) // Translates the JS object to a JSON string
         });
-        // NÃO SEI O Q TA ACONTECENDO SÓ TESTANDO
 
-        // 8. Wait for Python to send the calculated tree back
+        // Wait for Python to send the calculated tree back
         const result = await response.json();
         console.log("Python returned:", result);
 
-        // --- UPGRADED PLOTTING LOGIC START ---
+        // PLOTTING
 
         const treeData = result.tree_data;
         
-        // 1. Arrays for the red dots (Nodes)
+        // Arrays for the Nodes
         const nodeX = [];
         const nodeY = [];
 
-        // 2. Arrays for the connecting lines (Paths)
+        // Arrays for the connecting lines
         const lineX = [];
         const lineY = [];
 
-        // 3. Extract coordinates for both nodes and lines
+        // Extract coordinates (for node and line) from the tree data given by the Python backend
         for (let t = 0; t < treeData.length; t++) {
             let pricesAtT = treeData[t];
             
             for (let i = 0; i < pricesAtT.length; i++) {
-                // Record the dot's position
+                // Node position
                 nodeX.push(t);
                 nodeY.push(pricesAtT[i]);
 
-                // If we are not in the very last column, calculate the lines pointing forward
+                // If we are not in the last column, calculate the lines pointing forward
                 if (t < treeData.length - 1) {
                     let currentX = t;
                     let currentY = pricesAtT[i];
                     
                     let nextX = t + 1;
-                    let upY = treeData[t+1][i];       // The price if the stock goes up
-                    let downY = treeData[t+1][i+1];   // The price if the stock goes down
+                    let upY = treeData[t+1][i];       // The price if the asset goes up
+                    let downY = treeData[t+1][i+1];   // The price if the asset goes down
 
-                    // Draw line to the UP node, then lift the pen (null)
+                    // Draw line to the UP node, then "lift the pen" (null)
                     lineX.push(currentX, nextX, null);
                     lineY.push(currentY, upY, null);
 
-                    // Draw line to the DOWN node, then lift the pen (null)
+                    // Draw line to the DOWN node, then "lift the pen" (null)
                     lineX.push(currentX, nextX, null);
                     lineY.push(currentY, downY, null);
                 }
             }
         }
 
-        // 4. Define the visual style for the lines
+        // Style for the lines
         const lineTrace = {
             x: lineX,
             y: lineY,
@@ -103,7 +102,7 @@ calculateButton.addEventListener('click', async function() {
             name: 'Paths'
         };
 
-        // 5. Define the visual style for the nodes
+        // Style for the nodes
         const nodeTrace = {
             x: nodeX,
             y: nodeY,
@@ -113,7 +112,7 @@ calculateButton.addEventListener('click', async function() {
             name: 'Price Node'
         };
 
-        // 6. The Layout 
+        // Layout 
         const layout = {
             title: 'Binomial Option Price Tree',
             plot_bgcolor: '#1e1e1e',
@@ -124,10 +123,8 @@ calculateButton.addEventListener('click', async function() {
             showlegend: false // Hides the legend to save space
         };
 
-        // 7. Command Plotly to draw both traces (Lines first, so they stay behind the dots)
+        // Plotly draws both traces (Lines first, so they stay behind the dots)
         Plotly.newPlot('graph-container', [lineTrace, nodeTrace], layout);
-
-        // --- UPGRADED PLOTTING LOGIC END ---
 
     } catch (error) {
         console.error("Network error. Is the Python server running?", error);
