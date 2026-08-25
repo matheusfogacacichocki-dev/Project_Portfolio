@@ -38,7 +38,7 @@ calculateButton.addEventListener('click', async function() {
     console.table(requestData);
     //Sending the data to the Python backend using fetch API
     try {
-        const response = await fetch("http://127.0.0.1:8000/api/calculate-tree", {
+        const response = await fetch("https://binomial-options-api.onrender.com/api/calculate-tree", {
             method: "POST",
             headers: {
                 "Content-Type": "application/json"

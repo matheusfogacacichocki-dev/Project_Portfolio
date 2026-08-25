@@ -1,6 +1,4 @@
 import numpy as np
-import matplotlib.pyplot as plt
-plt.style.use('dark_background')
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
@@ -45,26 +43,26 @@ class Option():
       
     return price_tree
 
-  def plot(self):
-      price_tree = self.make_price_tree()
-      fig, ax = plt.subplots(figsize=(12, 8))
-      # Plot all nodes
-      y_axis = []
-      x_axis = []
+  # def plot(self):
+  #     price_tree = self.make_price_tree()
+  #     fig, ax = plt.subplots(figsize=(12, 8))
+  #     # Plot all nodes
+  #     y_axis = []
+  #     x_axis = []
 
-      for t, prices_at_t in enumerate(price_tree):
-        for price in prices_at_t:
-            x_axis.append(t)
-            y_axis.append(price)
+  #     for t, prices_at_t in enumerate(price_tree):
+  #       for price in prices_at_t:
+  #           x_axis.append(t)
+  #           y_axis.append(price)
 
-      ax.scatter(x_axis, y_axis, color='red', zorder=5, label=f'{self.type} Price')
-      ax.legend()
-      ax.set_title(f'Binomial {self.kind} {self.type} Price Tree')
-      ax.set_xlabel('Time Steps')
-      ax.set_ylabel('Stock Price')
-      ax.set_xticks(range(self.Total_time_steps + 1)) # Ensure all time steps are shown on x-axis
-      ax.grid(True, linestyle='--', alpha=0.7)
-      plt.show()
+  #     ax.scatter(x_axis, y_axis, color='red', zorder=5, label=f'{self.type} Price')
+  #     ax.legend()
+  #     ax.set_title(f'Binomial {self.kind} {self.type} Price Tree')
+  #     ax.set_xlabel('Time Steps')
+  #     ax.set_ylabel('Stock Price')
+  #     ax.set_xticks(range(self.Total_time_steps + 1)) # Ensure all time steps are shown on x-axis
+  #     ax.grid(True, linestyle='--', alpha=0.7)
+  #     plt.show()
 
   def __str__(self):
     """
@@ -121,49 +119,3 @@ def calculate_tree(params: OptionParameters):
         "status": "success",
         "tree_data": json_safe_tree_data
     }
-
-
-
-
-
-
-
-    
-
-# if '__main__' == __name__:
-#     # Define global variables
-
-#     # Option 'kind' & type
-#     Option_kind = 'European'  # 'American'
-#     Option_type = 'Call'      # 'Put'
-
-
-#     # Stock price at t0 ( S(0) )
-#     price_stock_t0 = 100
-
-#     # Probability of u and d
-#     p = 0.7564 #0.5 # Probability of going up
-#     q = 1-p # Probability of going down
-
-
-#     # Down and Up factors
-#     d = 0.9
-#     u = 2-d #31.1
-
-#     # Option strike price
-#     option_k = 100
-
-#     # Maturity and time-step size
-#     T = 2
-#     time_steps = 2
-#     dt = T/time_steps
-
-#     # Interest rate
-#     r = 0.05
-#     exp_rate = np.exp(r*dt)
-
-#     # Pre-calculated total steps and total nodes
-#     Total_time_steps = int(T/dt)
-#     Total_nodes = int((Total_time_steps**2 + Total_time_steps)/2)
-#     option = Option(type=Option_type,kind=Option_kind,price_stock_t0=price_stock_t0,p=p,d=d,u=u,strike_k=option_k,maturity=T,time_step=time_steps,interest_rate=r)
-#     option.plot()
