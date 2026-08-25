@@ -28,9 +28,9 @@ class Option():
 
   def make_price_tree(self):
     stock_tree = self.stock_price_tree()
-    if self.type == 'Call':
+    if self.opt_type == 'Call':
       price_at_maturity = np.maximum(np.asarray(stock_tree[-1])-self.strike_k ,0)
-    elif self.type == 'Put':
+    elif self.opt_type == 'Put':
       price_at_maturity = np.maximum(np.asarray(stock_tree[-1])*(-1)+self.strike_k ,0)
 
     price_tree = [price_at_maturity]
@@ -55,9 +55,9 @@ class Option():
   #           x_axis.append(t)
   #           y_axis.append(price)
 
-  #     ax.scatter(x_axis, y_axis, color='red', zorder=5, label=f'{self.type} Price')
+  #     ax.scatter(x_axis, y_axis, color='red', zorder=5, label=f'{self.opt_type} Price')
   #     ax.legend()
-  #     ax.set_title(f'Binomial {self.kind} {self.type} Price Tree')
+  #     ax.set_title(f'Binomial {self.opt_kind} {self.opt_type} Price Tree')
   #     ax.set_xlabel('Time Steps')
   #     ax.set_ylabel('Stock Price')
   #     ax.set_xticks(range(self.Total_time_steps + 1)) # Ensure all time steps are shown on x-axis
@@ -68,14 +68,14 @@ class Option():
     """
     To print out a simple to understand object description
     """
-    return f'This is an {self.kind} {self.type} option. With strike price of {self.strike_k} and maturity at t = {self.maturity}'
+    return f'This is an {self.opt_kind} {self.opt_type} option. With strike price of {self.strike_k} and maturity at t = {self.maturity}'
 
   def __repr__(self) -> str:
-    return f'Option(type = {self.type},kind = {self.kind},price_stock_t0 = {self.price_stock_t0},p = {self.p},d = {self.d},u = {self.u},strike_k = {self.strike_k},maturity = {self.maturity},time_step = {self.time_step},interest_rate = {self.interest_rate})'
+    return f'Option(opt_type = {self.opt_type},opt_kind = {self.opt_kind},price_stock_t0 = {self.price_stock_t0},p = {self.p},d = {self.d},u = {self.u},strike_k = {self.strike_k},maturity = {self.maturity},time_step = {self.time_step},interest_rate = {self.interest_rate})'
 
-  def __init__(self,type,kind,price_stock_t0,p,d,u,strike_k,maturity,Total_time_steps,interest_rate):
-    self.type: str = type
-    self.kind: str = kind
+  def __init__(self,opt_type,opt_kind,price_stock_t0,p,d,u,strike_k,maturity,Total_time_steps,interest_rate):
+    self.opt_type: str = opt_type
+    self.opt_kind: str = opt_kind
     self.price_stock_t0: float = price_stock_t0
     self.p: float = p
     self.q: float = 1-p
@@ -106,8 +106,8 @@ class OptionParameters(BaseModel):
 @app.post("/api/calculate-tree")
 def calculate_tree(params: OptionParameters):
     
-    option = Option(type=params.option_type,
-                    kind=params.option_kind,price_stock_t0=params.stock_price_t0,p=params.up_prob,
+    option = Option(opt_type=params.option_type,
+                    opt_kind=params.option_kind,price_stock_t0=params.stock_price_t0,p=params.up_prob,
                     d=params.down_factor,u=params.up_factor,strike_k=params.strike,maturity=params.maturity,
                     Total_time_steps=params.Total_time_steps,interest_rate=params.risk_free_rate)
 
