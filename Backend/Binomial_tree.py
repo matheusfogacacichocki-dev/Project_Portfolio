@@ -2,7 +2,7 @@ import numpy as np
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
-import matplotlib.pyplot as plt
+# import matplotlib.pyplot as plt
 
 app = FastAPI()
 
