@@ -2,6 +2,7 @@ import numpy as np
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
+import matplotlib.pyplot as plt
 
 app = FastAPI()
 
@@ -27,21 +28,50 @@ class Option():
     return stock_price_tree
 
   def make_price_tree(self):
-    stock_tree = self.stock_price_tree()
-    if self.opt_type == 'Call':
-      price_at_maturity = np.maximum(np.asarray(stock_tree[-1])-self.strike_k ,0)
-    elif self.opt_type == 'Put':
-      price_at_maturity = np.maximum(np.asarray(stock_tree[-1])*(-1)+self.strike_k ,0)
+    if self.opt_kind == 'European':
+      stock_tree = self.stock_price_tree()
+      if self.opt_type == 'Call':
+        price_at_maturity = np.maximum(np.asarray(stock_tree[-1])-self.strike_k ,0)
+      elif self.opt_type == 'Put':
+        price_at_maturity = np.maximum(np.asarray(stock_tree[-1])*(-1)+self.strike_k ,0)
 
-    price_tree = [price_at_maturity]
+      price_tree = [price_at_maturity]
 
-    for t in range(self.Total_time_steps-1,-1,-1):
-      price_now = []
-      for i in range(len(stock_tree[t])):
-        price_now.append(np.exp(-self.interest_rate*self.time_step)*(self.p*price_tree[0][i] + self.q*price_tree[0][i+1]))
-      price_tree.insert(0,price_now)
+      for t in range(self.Total_time_steps-1,-1,-1):
+        price_now = []
+        for i in range(len(stock_tree[t])):
+          price_now.append(np.exp(-self.interest_rate*self.time_step)*(self.p*price_tree[0][i] + self.q*price_tree[0][i+1]))
+        price_tree.insert(0,price_now)
+        
+      return price_tree
+    elif self.opt_kind == 'American':
+      stock_tree = self.stock_price_tree()
+    # AMERICAN CALL
+      if self.opt_type == 'Call':
+        price_at_maturity = np.maximum(np.asarray(stock_tree[-1])-self.strike_k ,0)
+
+        #Find all prices for call option
+        price_tree = [price_at_maturity]
+
+        for t in range(self.Total_time_steps-1,-1,-1):
+          price_now = []
+          for i in range(len(stock_tree[t])):
+            price_now.append(max(np.exp(-self.interest_rate*self.time_step)*(self.p*price_tree[0][i] + self.q*price_tree[0][i+1]),np.maximum(stock_tree[t][i]-self.strike_k,0)))
+          price_tree.insert(0,price_now)
+        return price_tree
       
-    return price_tree
+      # AMERICAN PUT
+      elif self.opt_type == 'Put':
+        price_at_maturity = np.maximum(np.asarray(stock_tree[-1])*(-1)+self.strike_k ,0)
+
+        price_tree = [price_at_maturity]
+
+        for t in range(self.Total_time_steps-1,-1,-1):
+          price_now = []
+          for i in range(len(stock_tree[t])):
+            price_now.append(max(np.exp(-self.interest_rate*self.time_step)*(self.p*price_tree[0][i] + self.q*price_tree[0][i+1]),np.maximum(self.strike_k-stock_tree[t][i],0)))
+          price_tree.insert(0,price_now)
+        return price_tree
 
   # def plot(self):
   #     price_tree = self.make_price_tree()
@@ -119,3 +149,14 @@ def calculate_tree(params: OptionParameters):
         "status": "success",
         "tree_data": json_safe_tree_data
     }
+
+
+# def main():
+#     # Example usage
+#     option = Option(opt_type='Put', opt_kind='American', price_stock_t0=100, p=0.7564, d=0.9, u=1.1, strike_k=100, maturity=2, Total_time_steps=2, interest_rate=0.05)
+#     print(option)
+#     print(option.make_price_tree())
+#     option.plot()
+
+# if __name__ == "__main__":
+#     main()
