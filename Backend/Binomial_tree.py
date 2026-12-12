@@ -1,5 +1,5 @@
 import numpy as np
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 # import matplotlib.pyplot as plt
@@ -103,12 +103,10 @@ class Option():
   def __repr__(self) -> str:
     return f'Option(opt_type = {self.opt_type},opt_kind = {self.opt_kind},price_stock_t0 = {self.price_stock_t0},p = {self.p},d = {self.d},u = {self.u},strike_k = {self.strike_k},maturity = {self.maturity},time_step = {self.time_step},interest_rate = {self.interest_rate})'
 
-  def __init__(self,opt_type,opt_kind,price_stock_t0,p,d,u,strike_k,maturity,Total_time_steps,interest_rate):
+  def __init__(self,opt_type,opt_kind,price_stock_t0,d,u,strike_k,maturity,Total_time_steps,interest_rate):
     self.opt_type: str = opt_type
     self.opt_kind: str = opt_kind
     self.price_stock_t0: float = price_stock_t0
-    self.p: float = p
-    self.q: float = 1-p
     self.d: float = d
     self.u: float = u
     self.strike_k: float = strike_k
@@ -116,6 +114,11 @@ class Option():
     self.interest_rate: float = interest_rate
     self.Total_time_steps: int = Total_time_steps
     self.time_step: float = maturity/Total_time_steps
+    rate_growth = np.exp(interest_rate* self.time_step)
+    if not (0<d<rate_growth<u):
+      raise ValueError("No-arbitrage condition violated: 0 < d < e^(r*dt) < u")
+    self.p: float = (rate_growth-d)/(u-d) # p Needs to be this to not have arbitrage
+    self.q: float = 1-self.p
 
 
 
@@ -125,7 +128,6 @@ class OptionParameters(BaseModel):
     risk_free_rate: float
     strike: float
     maturity: float
-    up_prob: float
     up_factor: float
     down_factor: float
     Total_time_steps: int
@@ -135,12 +137,14 @@ class OptionParameters(BaseModel):
 # Define the endpoint that catches the POST request
 @app.post("/api/calculate-tree")
 def calculate_tree(params: OptionParameters):
-    
-    option = Option(opt_type=params.option_type,
-                    opt_kind=params.option_kind,price_stock_t0=params.stock_price_t0,p=params.up_prob,
-                    d=params.down_factor,u=params.up_factor,strike_k=params.strike,maturity=params.maturity,
-                    Total_time_steps=params.Total_time_steps,interest_rate=params.risk_free_rate)
 
+    try:
+      option = Option(opt_type=params.option_type,
+                      opt_kind=params.option_kind,price_stock_t0=params.stock_price_t0,
+                      d=params.down_factor,u=params.up_factor,strike_k=params.strike,maturity=params.maturity,
+                      Total_time_steps=params.Total_time_steps,interest_rate=params.risk_free_rate)
+    except ValueError as e:
+      raise HTTPException(status_code = 400, detail = str(e))
     # Convert the resulting tree into standard lists so FastAPI can send it
     raw_tree_data = option.make_price_tree()
     json_safe_tree_data = [list(level) for level in raw_tree_data]
@@ -153,7 +157,7 @@ def calculate_tree(params: OptionParameters):
 
 # def main():
 #     # Example usage
-#     option = Option(opt_type='Put', opt_kind='American', price_stock_t0=100, p=0.7564, d=0.9, u=1.1, strike_k=100, maturity=2, Total_time_steps=2, interest_rate=0.05)
+#     option = Option(opt_type='Put', opt_kind='American', price_stock_t0=100, d=0.9, u=1.1, strike_k=100, maturity=2, Total_time_steps=2, interest_rate=0.05)
 #     print(option)
 #     print(option.make_price_tree())
 #     option.plot()

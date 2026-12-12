@@ -1,3 +1,7 @@
+// Use the local backend when the page is opened from disk or localhost, otherwise the deployed one
+const isLocal = ["", "localhost", "127.0.0.1"].includes(location.hostname); // "" = opened as file://
+const API_URL = isLocal ? "http://127.0.0.1:8001" : "https://binomial-options-api.onrender.com";
+
 // Defining the trigger that starts the program
 
 const calculateButton = document.getElementById("calculate-btn")
@@ -14,10 +18,10 @@ calculateButton.addEventListener('click', async function() {
     const option_k = parseFloat(document.getElementById("strike-price").value);
     const T = parseFloat(document.getElementById("maturity").value);
     //  model
-    const p = parseFloat(document.getElementById("up-probability").value);
+    // const p = parseFloat(document.getElementById("up-probability").value); needs to be determinde bt r, dt, u and d as for no arbitrage
     const u = parseFloat(document.getElementById("up-factor").value);
     const d = parseFloat(document.getElementById("down-factor").value);
-    const Total_time_steps = parseFloat(document.getElementById("Total-time-steps").value);
+    const Total_time_steps = parseInt(document.getElementById("Total-time-steps").value);
     // string data from dropdown
     const option_type = document.getElementById("option-type").value;
     const option_kind = document.getElementById("option-kind").value;
@@ -28,7 +32,7 @@ calculateButton.addEventListener('click', async function() {
         risk_free_rate: r,
         strike: option_k,
         maturity: T,
-        up_prob: p,
+        // up_prob: p, as for no arbitrage no need to include p
         up_factor: u,
         down_factor: d,
         Total_time_steps: Total_time_steps,
@@ -38,7 +42,7 @@ calculateButton.addEventListener('click', async function() {
     console.table(requestData);
     //Sending the data to the Python backend using fetch API
     try {
-        const response = await fetch("https://binomial-options-api.onrender.com/api/calculate-tree", {
+        const response = await fetch(`${API_URL}/api/calculate-tree`, {
             method: "POST",
             headers: {
                 "Content-Type": "application/json"
@@ -48,6 +52,10 @@ calculateButton.addEventListener('click', async function() {
 
         // Wait for Python to send the calculated tree back
         const result = await response.json();
+        if (!response.ok) {
+            alert(typeof result.detail === "string" ? result.detail : JSON.stringify(result.detail));
+            return;
+        }
         console.log("Python returned:", result);
 
         // PLOTTING

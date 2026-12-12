@@ -1,0 +1,15 @@
+services:
+  backend:
+    build: ./Backend
+    ports:
+      - "8001:8000"            # host 8001 -> container 8000 (8000 is used by quant_calculator)
+    volumes:
+      - ./Backend:/app         # live-edit: code changes reload without rebuilding
+    command: uvicorn Binomial_tree:app --host 0.0.0.0 --port 8000 --reload
+
+  frontend:
+    image: nginx:alpine
+    ports:
+      - "5500:80"
+    volumes:
+      - ./Frontend:/usr/share/nginx/html:ro
